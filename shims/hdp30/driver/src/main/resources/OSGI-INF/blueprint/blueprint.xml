@@ -13,7 +13,9 @@
 
     <service ref="hdp30ShimIdentifier" interface="org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface"/>
 
-    <bean id="hdp30Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton"/>
+    <bean id="hdp30Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton">
+        <property name="shimIdentifier" ref="hdp30ShimIdentifier"/>
+    </bean>
 
     <service ref="hdp30Hadoop" interface="org.pentaho.hadoop.shim.spi.HadoopShim">
         <service-properties>
@@ -165,6 +167,7 @@
 
     <bean id="hdp30HBaseServiceFactory" class="com.pentaho.big.data.bundles.impl.shim.hbase.HBaseServiceFactory">
         <argument ref="hbaseShim"/>
+        <argument value="hdp30"/>
     </bean>
 
     <service ref="hdp30HBaseServiceFactory" interface="org.pentaho.hadoop.shim.api.cluster.NamedClusterServiceFactory">

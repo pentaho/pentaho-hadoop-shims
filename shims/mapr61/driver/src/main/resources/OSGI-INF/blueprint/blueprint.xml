@@ -13,7 +13,9 @@
 
   <service ref="mapr61ShimIdentifier" interface="org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface"/>
 
-  <bean id="mapr61Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton"/>
+  <bean id="mapr61Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton">
+    <property name="shimIdentifier" ref="mapr61ShimIdentifier"/>
+  </bean>
 
   <service ref="mapr61Hadoop" interface="org.pentaho.hadoop.shim.spi.HadoopShim">
     <service-properties>
@@ -165,6 +167,7 @@
 
   <bean id="mapr61HBaseServiceFactory" class="com.pentaho.big.data.bundles.impl.shim.hbase.HBaseServiceFactory">
     <argument ref="hbaseShim"/>
+    <argument value="mapr61"/>
   </bean>
 
   <service ref="mapr61HBaseServiceFactory" interface="org.pentaho.hadoop.shim.api.cluster.NamedClusterServiceFactory">

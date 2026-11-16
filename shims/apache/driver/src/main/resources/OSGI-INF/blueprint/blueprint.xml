@@ -13,7 +13,9 @@
 
   <service ref="apacheShimIdentifier" interface="org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface"/>
 
-  <bean id="apacheHadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton"/>
+  <bean id="apacheHadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton">
+    <property name="shimIdentifier" ref="apacheShimIdentifier"/>
+  </bean>
 
   <service ref="apacheHadoop" interface="org.pentaho.hadoop.shim.spi.HadoopShim">
     <service-properties>
