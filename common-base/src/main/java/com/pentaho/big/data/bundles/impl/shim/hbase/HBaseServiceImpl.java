@@ -39,11 +39,18 @@ public class HBaseServiceImpl implements HBaseService {
   private final NamedCluster namedCluster;
   private final HBaseShim hBaseShim;
   private final HBaseBytesUtilShim bytesUtil;
+  private final String shimIdentifier;
 
   public HBaseServiceImpl( NamedCluster namedCluster, HBaseShim hBaseShim )
     throws ConfigurationException {
+    this( namedCluster, hBaseShim, null );
+  }
+
+  public HBaseServiceImpl( NamedCluster namedCluster, HBaseShim hBaseShim, String shimIdentifier )
+    throws ConfigurationException {
     this.namedCluster = namedCluster;
     this.hBaseShim = hBaseShim;
+    this.shimIdentifier = shimIdentifier;
     try {
       bytesUtil = this.hBaseShim.getHBaseConnection().getBytesUtil();
     } catch ( Exception e ) {
@@ -61,7 +68,15 @@ public class HBaseServiceImpl implements HBaseService {
       zooKeeperHost = variableSpace.environmentSubstitute( namedCluster.getZooKeeperHost() );
       zooKeeperPort = variableSpace.environmentSubstitute( namedCluster.getZooKeeperPort() );
       connProps.setProperty( HBaseConnection.NAMED_CLUSTER, namedCluster.getName() );
-      connProps.setProperty( HBaseConnection.SHIM_IDENTIFIER, namedCluster.getShimIdentifier() );
+      String effectiveShimIdentifier = namedCluster.getShimIdentifier();
+      if ( effectiveShimIdentifier == null ) {
+        effectiveShimIdentifier = shimIdentifier;
+      }
+
+      if ( effectiveShimIdentifier != null ) {
+        connProps.setProperty( HBaseConnection.SHIM_IDENTIFIER, effectiveShimIdentifier );
+      }
+
       connProps.setProperty( HBaseConnection.SHIM_IS_MAPR, String.valueOf( namedCluster.isMapr() ) );
     }
     if ( !Const.isEmpty( zooKeeperHost ) ) {
