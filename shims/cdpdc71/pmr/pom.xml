@@ -118,6 +118,23 @@
           <groupId>io.netty</groupId>
           <artifactId>netty-transport-classes-epoll</artifactId>
         </exclusion>
+        <!-- PPP-6071: Exclude Avro transitive dependencies (CVE-2024-47561) -->
+        <exclusion>
+          <groupId>org.apache.avro</groupId>
+          <artifactId>avro</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.avro</groupId>
+          <artifactId>avro-mapred</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.avro</groupId>
+          <artifactId>avro-ipc</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.avro</groupId>
+          <artifactId>avro-ipc-jetty</artifactId>
+        </exclusion>
       </exclusions>
     </dependency>
     <dependency>
