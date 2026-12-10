@@ -165,6 +165,7 @@
 
   <bean id="apachevanillaHBaseServiceFactory" class="com.pentaho.big.data.bundles.impl.shim.hbase.HBaseServiceFactory">
     <argument ref="hbaseShim"/>
+    <argument value="apachevanilla"/>
   </bean>
 
   <service ref="apachevanillaHBaseServiceFactory" interface="org.pentaho.hadoop.shim.api.cluster.NamedClusterServiceFactory">
