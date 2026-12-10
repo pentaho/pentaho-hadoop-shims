@@ -25,14 +25,24 @@ import org.pentaho.hadoop.shim.spi.HBaseShim;
 public class HBaseServiceFactory implements NamedClusterServiceFactory<HBaseService> {
   private final boolean isActiveConfiguration;
   private final HBaseShim hbaseShim;
+  private final String shimIdentifier;
 
   public HBaseServiceFactory( HBaseShim hbaseShim ) {
     this( true, hbaseShim );
   }
 
   public HBaseServiceFactory( boolean isActiveConfiguration, HBaseShim hbaseShim ) {
+    this( isActiveConfiguration, hbaseShim, null );
+  }
+
+  public HBaseServiceFactory( HBaseShim hbaseShim, String shimIdentifier ) {
+    this( true, hbaseShim, shimIdentifier );
+  }
+
+  public HBaseServiceFactory( boolean isActiveConfiguration, HBaseShim hbaseShim, String shimIdentifier ) {
     this.isActiveConfiguration = isActiveConfiguration;
     this.hbaseShim = hbaseShim;
+    this.shimIdentifier = shimIdentifier;
   }
 
   @Override public Class<HBaseService> getServiceClass() {
@@ -59,7 +69,7 @@ public class HBaseServiceFactory implements NamedClusterServiceFactory<HBaseServ
 
   @Override public HBaseService create( NamedCluster namedCluster ) {
     try {
-      return new HBaseServiceImpl( namedCluster, hbaseShim );
+      return new HBaseServiceImpl( namedCluster, hbaseShim, shimIdentifier );
     } catch ( ConfigurationException e ) {
       return null;
     }

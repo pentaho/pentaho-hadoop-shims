@@ -16,23 +16,35 @@ package com.pentaho.big.data.bundles.impl.shim.hbase;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.pentaho.di.core.logging.LogChannelInterface;
 import org.pentaho.di.core.variables.VariableSpace;
+import org.pentaho.di.i18n.BaseMessages;
 import org.pentaho.hadoop.shim.api.cluster.NamedCluster;
 
 import org.pentaho.hadoop.shim.api.internal.hbase.HBaseBytesUtilShim;
+import org.pentaho.hadoop.shim.ShimConfigsLoader;
 import org.pentaho.hadoop.shim.spi.HBaseConnection;
 import org.pentaho.hadoop.shim.spi.HBaseShim;
+import org.pentaho.hbase.shim.common.CommonHBaseConnection;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Properties;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.mockito.Matchers.eq;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -44,14 +56,13 @@ public class HBaseServiceImplTest {
   private HBaseServiceImpl hBaseService;
   private HBaseShim hBaseShim;
   private org.pentaho.hadoop.shim.spi.HBaseConnection hBaseConnection;
-  private HBaseBytesUtilShim hBaseBytesUtilShim;
 
   @Before
   public void setup() throws Exception {
     namedCluster = mock( NamedCluster.class );
     hBaseShim = mock( HBaseShim.class );
     hBaseConnection = mock( HBaseConnectionTestImpls.HBaseConnectionWithResultField.class );
-    hBaseBytesUtilShim = mock( HBaseBytesUtilShim.class );
+    HBaseBytesUtilShim hBaseBytesUtilShim = mock( HBaseBytesUtilShim.class );
 
     when( hBaseShim.getHBaseConnection() ).thenReturn( hBaseConnection );
     when( hBaseConnection.getBytesUtil() ).thenReturn( hBaseBytesUtilShim );
@@ -80,9 +91,9 @@ public class HBaseServiceImplTest {
     when( variableSpace.environmentSubstitute( zkPortRaw ) ).thenReturn( zkPortFinal );
 
     try (
-      HBaseConnectionImpl hBaseConnection = hBaseService.getHBaseConnection( variableSpace, siteConfig, defaultConfig,
+      HBaseConnectionImpl connection = hBaseService.getHBaseConnection( variableSpace, siteConfig, defaultConfig,
         logChannelInterface ) ) {
-      hBaseConnection.checkHBaseAvailable();
+      connection.checkHBaseAvailable();
     }
     ArgumentCaptor<Properties> propertiesArgumentCaptor = ArgumentCaptor.forClass( Properties.class );
     verify( hBaseConnection )
@@ -98,15 +109,89 @@ public class HBaseServiceImplTest {
   public void testGetHBaseConnectionMinimal() throws Exception {
     VariableSpace variableSpace = mock( VariableSpace.class );
     LogChannelInterface logChannelInterface = mock( LogChannelInterface.class );
-    try ( HBaseConnectionImpl hBaseConnection = hBaseService
+    try ( HBaseConnectionImpl connection = hBaseService
       .getHBaseConnection( variableSpace, null, null, logChannelInterface ) ) {
-      hBaseConnection.checkHBaseAvailable();
+      connection.checkHBaseAvailable();
     }
     ArgumentCaptor<Properties> propertiesArgumentCaptor = ArgumentCaptor.forClass( Properties.class );
     verify( hBaseConnection )
       .configureConnection( propertiesArgumentCaptor.capture(), eq( namedCluster ), eq( new ArrayList <String>() ) );
     Properties properties = propertiesArgumentCaptor.getValue();
     assertEquals( 3, properties.size() );
+  }
+
+  @Test
+  public void testGetHBaseConnectionNullShimIdentifier() throws Exception {
+    when( namedCluster.getShimIdentifier() ).thenReturn( null );
+    VariableSpace variableSpace = mock( VariableSpace.class );
+    LogChannelInterface logChannelInterface = mock( LogChannelInterface.class );
+
+    try ( HBaseConnectionImpl connection = hBaseService
+      .getHBaseConnection( variableSpace, null, null, logChannelInterface ) ) {
+      connection.checkHBaseAvailable();
+    }
+
+    ArgumentCaptor<Properties> propertiesArgumentCaptor = ArgumentCaptor.forClass( Properties.class );
+    verify( hBaseConnection )
+      .configureConnection( propertiesArgumentCaptor.capture(), eq( namedCluster ), eq( new ArrayList<String>() ) );
+    Properties properties = propertiesArgumentCaptor.getValue();
+    assertEquals( "namedClusterName", properties.get( HBaseConnection.NAMED_CLUSTER ) );
+    assertFalse( properties.containsKey( HBaseConnection.SHIM_IDENTIFIER ) );
+  }
+
+  @Test
+  public void testGetHBaseConnectionUsesResolvedShimIdentifier() throws Exception {
+    when( namedCluster.getShimIdentifier() ).thenReturn( null );
+    when( namedCluster.isMapr() ).thenReturn( true );
+    assertConnectionShimIdentifier( "mapr60" );
+  }
+
+  @Test
+  public void testGetHBaseConnectionPreservesClusterShimIdentifier() throws Exception {
+    when( namedCluster.getShimIdentifier() ).thenReturn( "mapr52" );
+    assertConnectionShimIdentifier( "mapr52" );
+  }
+
+  @Test
+  public void testResolvedMaprShimRequiresNamespaceMappings() throws Exception {
+    when( namedCluster.getShimIdentifier() ).thenReturn( null );
+    when( namedCluster.isMapr() ).thenReturn( true );
+    CommonHBaseConnection commonConnection = mock( CommonHBaseConnection.class, CALLS_REAL_METHODS );
+    doAnswer( invocation -> {
+      commonConnection.configureConnection( invocation.getArgument( 0 ), invocation.getArgument( 1 ),
+        invocation.getArgument( 2 ) );
+      return null;
+    } ).when( hBaseConnection ).configureConnection(
+      any(), eq( namedCluster ), anyList() );
+    HBaseServiceImpl service =
+      (HBaseServiceImpl) new HBaseServiceFactory( hBaseShim, "mapr60" ).create( namedCluster );
+
+    try ( MockedStatic<ShimConfigsLoader> configsLoader = mockStatic( ShimConfigsLoader.class );
+          HBaseConnectionImpl connection = service.getHBaseConnection(
+            mock( VariableSpace.class ), null, null, mock( LogChannelInterface.class ) ) ) {
+      try {
+        connection.checkHBaseAvailable();
+        fail( "MapR 6+ must require hbase.table.namespace.mappings" );
+      } catch ( IOException e ) {
+        assertTrue( e.getCause() instanceof IllegalArgumentException );
+        assertEquals( BaseMessages.getString( CommonHBaseConnection.class,
+          "CommonHBaseConnection.Error.HBaseMapR60SpecificPropertyNotSet" ), e.getCause().getMessage() );
+      }
+    }
+  }
+
+  private void assertConnectionShimIdentifier( String expectedIdentifier ) throws Exception {
+    HBaseServiceImpl service =
+      (HBaseServiceImpl) new HBaseServiceFactory( hBaseShim, "mapr60" ).create( namedCluster );
+    try ( HBaseConnectionImpl connection = service.getHBaseConnection(
+      mock( VariableSpace.class ), null, null, mock( LogChannelInterface.class ) ) ) {
+      connection.checkHBaseAvailable();
+    }
+
+    ArgumentCaptor<Properties> propertiesCaptor = ArgumentCaptor.forClass( Properties.class );
+    verify( hBaseConnection )
+      .configureConnection( propertiesCaptor.capture(), eq( namedCluster ), eq( new ArrayList<String>() ) );
+    assertEquals( expectedIdentifier, propertiesCaptor.getValue().getProperty( HBaseConnection.SHIM_IDENTIFIER ) );
   }
 
   @Test

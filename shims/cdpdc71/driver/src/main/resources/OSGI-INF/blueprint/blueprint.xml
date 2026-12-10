@@ -13,7 +13,9 @@
 
   <service ref="cdpdc71ShimIdentifier" interface="org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface"/>
 
-  <bean id="cdpdc71Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton"/>
+  <bean id="cdpdc71Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton">
+    <property name="shimIdentifier" ref="cdpdc71ShimIdentifier"/>
+  </bean>
 
   <service ref="cdpdc71Hadoop" interface="org.pentaho.hadoop.shim.spi.HadoopShim">
     <service-properties>
@@ -165,6 +167,7 @@
 
   <bean id="cdpdc71HBaseServiceFactory" class="com.pentaho.big.data.bundles.impl.shim.hbase.HBaseServiceFactory">
     <argument ref="hbaseShim"/>
+    <argument value="cdpdc71"/>
   </bean>
 
   <service ref="cdpdc71HBaseServiceFactory" interface="org.pentaho.hadoop.shim.api.cluster.NamedClusterServiceFactory">

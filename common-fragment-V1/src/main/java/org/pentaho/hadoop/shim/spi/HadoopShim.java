@@ -22,6 +22,7 @@ import org.pentaho.hadoop.shim.api.ConfigurationException;
 import org.pentaho.hadoop.shim.api.internal.Configuration;
 import org.pentaho.hadoop.shim.api.internal.DistributedCacheUtil;
 import org.pentaho.hadoop.shim.api.internal.Required;
+import org.pentaho.hadoop.shim.api.internal.ShimIdentifier;
 import org.pentaho.hadoop.shim.api.cluster.NamedCluster;
 import org.pentaho.hadoop.shim.api.internal.fs.FileSystem;
 import org.pentaho.hadoop.shim.api.internal.mapred.RunningJob;
@@ -35,6 +36,15 @@ import java.net.URI;
  */
 @Required
 public interface HadoopShim {
+
+  /**
+   * Retrieves the identifier of the shim backing this Hadoop environment.
+   *
+   * @return the configured shim identifier, or null when it is unavailable
+   */
+  default ShimIdentifier getShimIdentifier() {
+    return null;
+  }
 
   /**
    * Retrieve a JDBC driver capable of querying Hive for the version of Hadoop this shim abstracts.

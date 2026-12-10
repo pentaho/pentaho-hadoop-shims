@@ -14,7 +14,9 @@
     <!--<service ref="hdp26ShimIdentifier" interface="org.pentaho.hadoop.shim.spi.ShimIdentifierInterface"/>-->
     <service ref="hdp26ShimIdentifier" interface="org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface"/>
 
-    <bean id="hdp26Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton"/>
+    <bean id="hdp26Hadoop" class="org.pentaho.hadoop.shim.HadoopShim" scope="singleton">
+        <property name="shimIdentifier" ref="hdp26ShimIdentifier"/>
+    </bean>
 
     <service ref="hdp26Hadoop" interface="org.pentaho.hadoop.shim.spi.HadoopShim">
         <service-properties>
@@ -164,6 +166,7 @@
 
     <bean id="hdp26HBaseServiceFactory" class="com.pentaho.big.data.bundles.impl.shim.hbase.HBaseServiceFactory">
         <argument ref="hbaseShim"/>
+        <argument value="hdp26"/>
     </bean>
 
     <service ref="hdp26HBaseServiceFactory" interface="org.pentaho.hadoop.shim.api.cluster.NamedClusterServiceFactory">

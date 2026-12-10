@@ -18,6 +18,8 @@ import org.junit.Test;
 import org.pentaho.hadoop.shim.api.ConfigurationException;
 import org.pentaho.hadoop.shim.api.internal.Configuration;
 import org.pentaho.hadoop.shim.api.internal.DistributedCacheUtil;
+import org.pentaho.hadoop.shim.api.internal.ShimIdentifier;
+import org.pentaho.hadoop.shim.api.core.ShimIdentifierInterface;
 import org.pentaho.hadoop.shim.spi.HadoopShim;
 
 import java.util.ArrayList;
@@ -30,6 +32,22 @@ import static org.junit.Assert.fail;
 import static org.junit.Assert.assertNotNull;
 
 public class CommonHadoopShimTest {
+
+  @Test
+  public void testShimIdentifierIsUnsetByDefault() {
+    assertNull( new CommonHadoopShim().getShimIdentifier() );
+  }
+
+  @Test
+  public void testConfiguredShimIdentifier() {
+    CommonHadoopShim shim = new CommonHadoopShim();
+    ShimIdentifier identifier =
+      new ShimIdentifier( "mapr60", "MapR", "6.0", ShimIdentifierInterface.ShimType.COMMUNITY );
+
+    shim.setShimIdentifier( identifier );
+
+    assertEquals( identifier, shim.getShimIdentifier() );
+  }
 
   @Test
   public void getHadoopVersion() {

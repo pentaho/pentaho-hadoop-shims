@@ -29,6 +29,7 @@ import org.pentaho.hadoop.shim.api.ConfigurationException;
 import org.pentaho.hadoop.shim.ShimRuntimeException;
 import org.pentaho.hadoop.shim.api.internal.Configuration;
 import org.pentaho.hadoop.shim.api.internal.DistributedCacheUtil;
+import org.pentaho.hadoop.shim.api.internal.ShimIdentifier;
 import org.pentaho.hadoop.shim.api.cluster.NamedCluster;
 import org.pentaho.hadoop.shim.api.internal.fs.FileSystem;
 import org.pentaho.hadoop.shim.api.internal.mapred.RunningJob;
@@ -50,6 +51,22 @@ import java.util.Properties;
 import java.util.logging.Logger;
 
 public class CommonHadoopShim implements HadoopShim {
+
+  private ShimIdentifier shimIdentifier;
+
+  @Override
+  public ShimIdentifier getShimIdentifier() {
+    return shimIdentifier;
+  }
+
+  /**
+   * Sets the identifier supplied by this shim's Blueprint configuration.
+   *
+   * @param shimIdentifier the identifier of this Hadoop shim
+   */
+  public void setShimIdentifier( ShimIdentifier shimIdentifier ) {
+    this.shimIdentifier = shimIdentifier;
+  }
 
   private static final String FS_HDFS_IMPL = "fs.hdfs.impl";
   private static final String FS_FILE_IMPL = "fs.file.impl";
